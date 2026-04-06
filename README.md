@@ -1,139 +1,155 @@
-# 🌎 **Análisis Multitemporal de la Transformación del Territorio en Áreas Protegidas de Argentina (1985–2024)**  
-### *Proyecto de análisis espacial con Python, MapBiomas y datos oficiales de Áreas Protegidas*
+# 🌎 **Evaluación Multianual de la Efectividad de Áreas Protegidas en Argentina (1985–2024)**  
+### *Proyecto de análisis espacial con Python, SQL, MapBiomas y datos oficiales de Áreas Protegidas*
 
 ---
+## 🌱 1. Introducción
+Las áreas protegidas (AP) son la herramienta central para conservar la biodiversidad frente a los procesos de transformación del territorio. Sin embargo, su existencia no garantiza automáticamente la conservación efectiva. Tal como señala Sánchez‑Cordero et al. (2008):
+“En la mayor parte de las AP… se perdió vegetación primaria y se incrementó la cobertura de superficies transformadas; ello indica que ambos sistemas… se encuentran sometidos a una importante presión de cambio.”
 
-## 📌 **Descripción general del proyecto**
+Inspirado en este enfoque, este proyecto evalúa la efectividad ecológica del sistema de áreas protegidas terrestres de Argentina entre 1985 y 2024, utilizando datos de cobertura del suelo (MapBiomas) y comparando:
+- cada AP,
+- su entorno inmediato (buffer),
+- y su ecorregión correspondiente.
+El objetivo es construir una base de datos multianual completa, lista para análisis avanzados en Python, SQL y Power BI.
 
-Este repositorio contiene el pipeline completo para analizar la **evolución de la transformación del territorio** dentro de las **Áreas Protegidas (AP) de Argentina** entre **1985 y 2024**, utilizando datos de cobertura del suelo de **MapBiomas Argentina** y el shapefile oficial de áreas protegidas del país.
+## 🎯 2. Objetivo general
+Evaluar la efectividad de las áreas protegidas argentinas para contener procesos de cambio de uso del suelo y vegetación (CUSV) entre 1985 y 2024, mediante indicadores espaciales multianuales y comparaciones multiescalares.
 
-El objetivo principal es construir un conjunto de indicadores robustos que permitan evaluar:
+## 🎯 3. Objetivos específicos
+- Construir una tabla multianual (1985–2024) con indicadores ecológicos para cada AP.
+- Calcular la proporción de superficie transformada (ST) y vegetación natural por año.
+- Generar buffers estandarizados alrededor de cada AP (p.ej. 10 km).
+- Calcular ST y vegetación natural también para:
+- el buffer,
+- la ecorregión.
+- Incorporar NDVI anual como indicador de productividad y vigor de la vegetación.
+- Calcular tasas de cambio por década y para todo el período.
+- Clasificar cada AP según categorías de efectividad adaptadas del Cuadro 3.2 del capítulo mexicano:
+- Efectiva
+- Efectiva amenazada
+- No efectiva
+- No efectiva amenazada
+- Deteriorada
+- Integrar la base final en SQL para análisis tabulares avanzados.
+- Construir un dashboard en Power BI para comunicar hallazgos.
 
-- la **superficie transformada (ST)** dentro de cada AP a lo largo del tiempo,  
-- la **estabilidad y tendencia** de la transformación,  
-- la **comparación entre AP y su entorno (buffers)**,  
-- y la base para un **índice de efectividad de conservación**.
+## 🧠 4. Justificación conceptual
+Este proyecto se apoya en el marco de integridad ecológica y planeación sistemática de la conservación, siguiendo la literatura internacional y el enfoque del capítulo:
+“El estado de conservación, medido en función de los cambios en el uso del suelo y la vegetación (CUSV), constituye un indicador clave de integridad ecológica.”
 
-El análisis está diseñado para ser **reproducible, escalable y transparente**, siguiendo buenas prácticas de ciencia de datos y análisis espacial.
+La efectividad de un área protegida no se evalúa en aislamiento, sino en relación con:
+- su entorno inmediato (buffer),
+- y su ecorregión (unidad ecológica mayor).
+Además, incorporamos NDVI anual como indicador complementario de integridad ecológica. NDVI permite detectar degradación sutil incluso cuando no hay cambios de categoría en MapBiomas, por ejemplo:
+- pérdida de vigor o productividad vegetal,
+- efectos de incendios, sequías o sobrepastoreo,
+- degradación dentro de clases que permanecen “naturales”,
+- recuperación post-disturbio.
+Por eso, NDVI se convierte en un indicador esencial para complementar ST y obtener una visión más completa de la integridad ecológica de cada AP.
 
----
+## 🧱 5. Metodología general
+5.1. Datos utilizados
+- MapBiomas Argentina (1985–2024)
+- Shapefile de Áreas Protegidas (APN + provinciales + municipales)
+- Ecorregiones de Argentina (Burkart / Olson)
+- NDVI anual (Landsat o dataset equivalente)
+5.2. Indicadores principales
+- ST = proporción de superficie transformada
+- Nat = proporción de vegetación natural
+- Pix_validos = cantidad de píxeles válidos por año
+- NDVI = índice de vegetación de diferencia normalizada (promedio anual)
+- ΔST = tasa de cambio de ST
+- ΔNDVI = tendencia temporal del NDVI
+El NDVI anual se calcula para:
+- cada AP,
+- su buffer de 10 km,
+- y su ecorregión.
+5.3. Escalas de análisis
+- AP
+- Buffer de 10 km
+- Ecorregión
+5.4. Pipeline técnico (Python)
+- Cargar shapefile de AP.
+- Reproyectar al CRS de los rasters.
+- Calcular ST y Pix_validos por AP para cada año (1985–2024).
+- Generar buffer de 10 km por AP.
+- Calcular ST y Pix_validos por buffer.
+- Calcular ST y Pix_validos por ecorregión.
+- Calcular NDVI anual por AP, buffer y ecorregión.
+- Construir tabla multianual final (sin merges pesados).
+- Calcular tasas de cambio por década y totales.
+- Clasificar efectividad según matriz adaptada del Cuadro 3.2.
 
-## 🎯 **Objetivos del proyecto**
+## 🧩 6. Clasificación de efectividad (adaptación del Cuadro 3.2)
+Basada en comparaciones de ΔST:
+|  |  |  | 
+|  |  |  | 
+|  |  |  | 
+|  |  |  | 
 
-1. **Calcular ST (Superficie Transformada)** para cada AP y para cada año entre 1985 y 2024.  
-2. **Filtrar áreas protegidas pequeñas** donde la resolución del raster no permite un análisis confiable.  
-3. **Construir una base multianual** con ST y cantidad de píxeles válidos por AP.  
-4. Preparar el pipeline para:
-   - análisis temporal,  
-   - tasas de cambio,  
-   - comparación AP vs buffer,  
-   - integración con NDVI, incendios y otros indicadores,  
-   - visualización en Power BI,  
-   - y construcción del índice de efectividad.
 
----
+NDVI se utiliza como indicador secundario para interpretar integridad ecológica:
+- NDVI_AP < NDVI_buffer → presión externa alta
+- NDVI_AP < NDVI_ecorregión → integridad ecológica baja
+- NDVI_AP en aumento → recuperación
+- NDVI_AP en descenso → degradación
 
-## 🧩 **Datos utilizados**
+## 🗂️ 7. Estructura de la tabla multianual final
+### 7.1. Variables estáticas
+- Nombre
+- Provincia
+- Ecorregión
+- Categoría de protección
+- Superficie (ha)
+- Año de creación
+### 7.2. Variables anuales (AP)
+- ST_YYYY
+- Nat_YYYY
+- Pix_YYYY
+- NDVI_YYYY
+### 7.3. Variables anuales (buffer)
+- ST_buf10_YYYY
+- Nat_buf10_YYYY
+- Pix_buf10_YYYY
+- NDVI_buf10_YYYY
+### 7.4. Variables anuales (ecorregión)
+- ST_ecorreg_YYYY
+- Nat_ecorreg_YYYY
+- NDVI_ecorreg_YYYY
+### 7.5. Derivadas
+- ΔST_1985_2024
+- ΔST_buf10_1985_2024
+- ΔST_ecorreg_1985_2024
+- ΔNDVI_1985_2024
+- ΔNDVI_buf10_1985_2024
+- ΔNDVI_ecorreg_1985_2024
+- Clasificación_efectividad
+Nota: No se incluyen NDVI mínimo, máximo ni desviación estándar para mantener la tabla liviana.
+Estos valores pueden calcularse fácilmente en SQL o Power BI si se necesitan.
 
-### **1. MapBiomas Argentina – Colección anual de cobertura del suelo (1985–2024)**  
-- Resolución: **30 metros**  
-- Formato: **GeoTIFF**  
-- Archivos renombrados como:  
-  ```
-  1985.tif
-  1986.tif
-  ...
-  2024.tif
-  ```
 
-### **2. Shapefile de Áreas Protegidas de Argentina**  
-Incluye parques nacionales, reservas provinciales, áreas municipales y otras categorías.
+## 🧰 8. Integración con SQL
+La tabla final se exporta a SQLite para:
+- análisis tabulares,
+- creación de vistas,
+- consultas analíticas,
+- preparación para Power BI.
+Ejemplos de consultas:
+- Ranking de AP por efectividad
+- Tendencias por ecorregión
+- Comparación AP vs buffer
+- Identificación de AP amenazadas
 
----
+## 📊 9. Visualización en Power BI
+El dashboard incluirá:
+- mapa interactivo de efectividad (ST + NDVI),
+- tendencias temporales por AP,
+- comparaciones AP–buffer–ecorregión,
+- análisis por provincia/ecorregión,
+- indicadores clave (KPIs).
 
-## 🛠️ **Pipeline del análisis**
+## 🧭 10. Limitaciones
+Siguiendo el capítulo mexicano:
+“La metodología excluye procesos socioeconómicos y políticos asociados a los cambios en el uso del suelo.”
 
-### **1. Carga de datos**
-- Se carga el shapefile de AP.  
-- Se cargan automáticamente todos los rasters desde 1985 hasta 2024.  
-- Se verifica y unifica el CRS.
-
-### **2. Definición de clases transformadas**
-Basado en la leyenda oficial de MapBiomas Argentina.  
-Incluye agricultura, urbano, pasturas intensivas, mosaico agropecuario, etc.
-
-### **3. Cálculo de ST por AP**
-Para cada AP y cada año:
-- se recorta el raster al polígono,  
-- se excluyen píxeles NoData,  
-- se cuentan píxeles transformados,  
-- se calcula ST = transformados / válidos.
-
-### **4. Cálculo de píxeles válidos**
-Se registra cuántos píxeles del raster aportan información real dentro de cada AP.
-
-### **5. Filtrado por umbral**
-Para garantizar robustez estadística:
-
-- **≥ 100 píxeles válidos** → análisis descriptivo multianual  
-- **≥ 300 píxeles válidos** → comparaciones AP vs buffer  
-
-Esto evita que áreas muy pequeñas o parcialmente cubiertas generen indicadores inestables.
-
-### **6. Unión multianual**
-Se genera una tabla final con columnas:
-
-- `ST_1985`, `ST_1986`, …, `ST_2024`  
-- `Pix_1985`, `Pix_1986`, …, `Pix_2024`  
-
----
-
-## 📊 **Justificación del filtrado por tamaño mínimo**
-
-La resolución de 30 m implica que cada píxel representa 900 m².  
-Cuando un AP tiene muy pocos píxeles válidos:
-
-- el indicador ST se vuelve inestable,  
-- los valores extremos (0 o 1) no reflejan la realidad ecológica,  
-- y las comparaciones AP vs buffer se vuelven inválidas.
-
-Por eso se aplican umbrales mínimos de píxeles válidos, asegurando que los indicadores reflejen patrones reales y no artefactos de resolución.
-
----
-
-## 📁 **Estructura del repositorio**
-
-```
-├── data/
-│   ├── rasters/ (1985.tif ... 2024.tif)
-│   ├── shapefiles/
-│   └── outputs/
-│
-├── notebooks/
-│   └── 01_ST_multianual.ipynb
-│
-├── src/
-│   └── st_pipeline.py
-│
-└── README.md
-```
-
----
-
-## 🚀 **Próximos pasos del proyecto**
-
-- Calcular **tasas de cambio** de ST por década.  
-- Generar **buffers** y comparar AP vs entorno.  
-- Integrar **NDVI**, **incendios** y **cambios abruptos**.  
-- Construir un **índice de efectividad de conservación**.  
-- Exportar todo a **SQL** y **Power BI** para visualización interactiva.  
-- Preparar un informe técnico o paper.
-
----
-
-## 🤝 **Contribuciones**
-
-Este proyecto está en desarrollo activo.  
-Se aceptan sugerencias, mejoras y revisiones metodológicas.
-
----
+Este análisis es biofísico y espacial; la interpretación debe complementarse con información social y de manejo.
